@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DataSourcePerFileMappings">
+    <file url="file://$PROJECT_DIR$/internal/repository/postgres/note.go" value="0ac3ae26-596d-4ef0-8970-7ea67a2216f5" />
+    <file url="file://$PROJECT_DIR$/migration/postgres/20261217044917_init_migration.sql" value="0ac3ae26-596d-4ef0-8970-7ea67a2216f5" />
+  </component>
+</project>
