@@ -2,7 +2,7 @@ package in_memory
 
 import (
 	"context"
-	service "news_app/internal/service/db_interface"
+	"news_app/internal/service/domain"
 	"testing"
 )
 
@@ -11,7 +11,7 @@ func setupTagRepository() *TagMemoryStorage {
 }
 
 func createTestDataTagHelper(s *TagMemoryStorage) {
-	tags := []service.TagInput{
+	tags := []domain.TagInput{
 		{Name: "Technology", Description: "Articles about technology"},
 		{Name: "Science", Description: "Scientific discoveries and research"},
 		{Name: "Health", Description: "Health and wellness topics"},
@@ -27,11 +27,11 @@ func TestCreateTag(t *testing.T) {
 	s := setupTagRepository()
 
 	t.Run("create two tags and verify ids and order", func(t *testing.T) {
-		tag1 := service.TagInput{
+		tag1 := domain.TagInput{
 			Name:        "First Tag",
 			Description: "First description",
 		}
-		tag2 := service.TagInput{
+		tag2 := domain.TagInput{
 			Name:        "Second Tag",
 			Description: "Second description",
 		}
@@ -48,9 +48,9 @@ func TestCreateTag(t *testing.T) {
 			t.Errorf("expected 2 tags, got %d", len(s.tags))
 		}
 
-		firstTag, ok := s.tags[0]
+		firstTag, ok := s.tags[1]
 		if !ok {
-			t.Fatal("first tag with id 0 not found")
+			t.Fatal("first tag with id 1 not found")
 		}
 		if firstTag.name != "First Tag" {
 			t.Errorf("expected name 'First Tag', got '%s'", firstTag.name)
@@ -59,9 +59,9 @@ func TestCreateTag(t *testing.T) {
 			t.Errorf("expected description 'First description', got '%s'", firstTag.description)
 		}
 
-		secondTag, ok := s.tags[1]
+		secondTag, ok := s.tags[2]
 		if !ok {
-			t.Fatal("second tag with id 1 not found")
+			t.Fatal("second tag with id 2 not found")
 		}
 		if secondTag.name != "Second Tag" {
 			t.Errorf("expected name 'Second Tag', got '%s'", secondTag.name)
@@ -71,8 +71,8 @@ func TestCreateTag(t *testing.T) {
 		}
 
 		// Проверяем maxId
-		if s.maxId != 2 {
-			t.Errorf("expected maxId to be 2, got %d", s.maxId)
+		if s.maxId != 3 {
+			t.Errorf("expected maxId to be 3, got %d", s.maxId)
 		}
 	})
 }
@@ -82,12 +82,12 @@ func TestGetTag(t *testing.T) {
 	createTestDataTagHelper(s)
 
 	t.Run("get first element", func(t *testing.T) {
-		tag, err := s.GetTag(context.Background(), 0)
+		tag, err := s.GetTag(context.Background(), 1)
 		if err != nil {
 			t.Fatalf("unexpected error getting first tag: %v", err)
 		}
-		if tag.Id != 0 {
-			t.Errorf("expected id 0, got %d", tag.Id)
+		if tag.Id != 1 {
+			t.Errorf("expected id 1, got %d", tag.Id)
 		}
 		if tag.Name != "Technology" {
 			t.Errorf("expected name 'Technology', got '%s'", tag.Name)
@@ -98,12 +98,12 @@ func TestGetTag(t *testing.T) {
 	})
 
 	t.Run("get last element", func(t *testing.T) {
-		tag, err := s.GetTag(context.Background(), 3)
+		tag, err := s.GetTag(context.Background(), 4)
 		if err != nil {
 			t.Fatalf("unexpected error getting last tag: %v", err)
 		}
-		if tag.Id != 3 {
-			t.Errorf("expected id 3, got %d", tag.Id)
+		if tag.Id != 4 {
+			t.Errorf("expected id 4, got %d", tag.Id)
 		}
 		if tag.Name != "Sports" {
 			t.Errorf("expected name 'Sports', got '%s'", tag.Name)
@@ -115,7 +115,7 @@ func TestGetTag(t *testing.T) {
 
 	t.Run("get non-existent element", func(t *testing.T) {
 		_, err := s.GetTag(context.Background(), 999)
-		if err != service.TagNotFound {
+		if err != domain.TagNotFound {
 			t.Errorf("expected TagNotFound error, got %v", err)
 		}
 	})
@@ -126,7 +126,7 @@ func TestUpdateTag(t *testing.T) {
 	createTestDataTagHelper(s)
 
 	t.Run("update element with index 1", func(t *testing.T) {
-		updatedTag := service.TagInput{
+		updatedTag := domain.TagInput{
 			Name:        "Updated Science",
 			Description: "Updated scientific discoveries",
 		}
@@ -154,13 +154,13 @@ func TestUpdateTag(t *testing.T) {
 	})
 
 	t.Run("update non-existent element", func(t *testing.T) {
-		updatedTag := service.TagInput{
+		updatedTag := domain.TagInput{
 			Name:        "Non-existent",
 			Description: "This should fail",
 		}
 
 		err := s.UpdateTag(context.Background(), 999, updatedTag)
-		if err != service.TagNotFound {
+		if err != domain.TagNotFound {
 			t.Errorf("expected TagNotFound error, got %v", err)
 		}
 	})
@@ -178,7 +178,7 @@ func TestDeleteTag(t *testing.T) {
 
 		// Проверяем, что элемент действительно удален
 		_, err = s.GetTag(context.Background(), 0)
-		if err != service.TagNotFound {
+		if err != domain.TagNotFound {
 			t.Errorf("expected TagNotFound after deletion, got %v", err)
 		}
 	})

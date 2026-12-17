@@ -2,7 +2,7 @@ package in_memory
 
 import (
 	"context"
-	service "news_app/internal/service/db_interface"
+	"news_app/internal/service/domain"
 	"sync"
 	"time"
 )
@@ -31,19 +31,28 @@ type NoteMemoryStorage struct {
 func NewNoteMemoryStorage() *NoteMemoryStorage {
 	return &NoteMemoryStorage{
 		notes: make(map[int64]note),
+		maxId: 1,
 	} // аллокация памяти + заполнение значениями
 }
 
-func (s *NoteMemoryStorage) CreateNote(ctx context.Context, ni service.NoteInput, tagsIds []int64) (err error) {
+func (s *NoteMemoryStorage) GetTagsById(ctx context.Context, id int64) ([]int64, error) {
+	curNote, ok := s.notes[id]
+	if !ok {
+		return nil, domain.TagNotFound
+	}
+	return curNote.tagsIds, nil
+}
+
+func (s *NoteMemoryStorage) CreateNote(ctx context.Context, ni domain.NoteInput) (err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	var n = note{
 		name:      ni.Name,
 		body:      ni.Body,
-		createdAt: ni.CreatedAt,
-		updatedAt: ni.UpdatedAt,
-		tagsIds:   tagsIds,
+		createdAt: time.Now(),
+		updatedAt: time.Now(),
+		tagsIds:   ni.TagIds,
 	}
 
 	s.notes[s.maxId] = n
@@ -51,30 +60,30 @@ func (s *NoteMemoryStorage) CreateNote(ctx context.Context, ni service.NoteInput
 
 	return nil
 }
-func (s *NoteMemoryStorage) GetNoteById(ctx context.Context, id int64) (service.Note, error) {
+func (s *NoteMemoryStorage) GetNote(ctx context.Context, id int64) (domain.Note, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
 	n, ok := s.notes[id]
 	if !ok {
-		return toEmptyServiceNote(), service.NoteNotFound
+		return toEmptyServiceNote(), domain.NoteNotFound
 	}
 	return toServiceNote(id, n), nil
 }
-func (s *NoteMemoryStorage) UpdateNote(ctx context.Context, id int64, ni service.NoteInput, tagsIds []int64) error {
+func (s *NoteMemoryStorage) UpdateNote(ctx context.Context, id int64, ni domain.NoteInput) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	old, ok := s.notes[id]
 	if !ok {
-		return service.NoteNotFound
+		return domain.NoteNotFound
 	}
 	s.notes[id] = note{
 		name:      ni.Name,
 		body:      ni.Body,
 		createdAt: old.createdAt,
 		updatedAt: time.Now(),
-		tagsIds:   tagsIds,
+		tagsIds:   ni.TagIds,
 	}
 	return nil
 }
@@ -87,23 +96,25 @@ func (s *NoteMemoryStorage) DeleteNote(ctx context.Context, id int64) (err error
 }
 
 // note to service.Note
-func toServiceNote(id int64, n note) (note service.Note) {
-	return service.Note{
+func toServiceNote(id int64, n note) (note domain.Note) {
+	return domain.Note{
 		Id:        id,
 		Name:      n.name,
 		Body:      n.body,
 		CreatedAt: n.createdAt,
 		UpdatedAt: n.updatedAt,
+		TagIds:    n.tagsIds,
 	}
 }
 
 // note to empty service.Note
-func toEmptyServiceNote() (note service.Note) {
-	return service.Note{
+func toEmptyServiceNote() (note domain.Note) {
+	return domain.Note{
 		Id:        0,
 		Name:      "",
 		Body:      "",
 		CreatedAt: time.Time{},
 		UpdatedAt: time.Time{},
+		TagIds:    make([]int64, 0),
 	}
 }

@@ -3,7 +3,7 @@ package in_memory
 
 import (
 	"context"
-	service "news_app/internal/service/db_interface"
+	"news_app/internal/service/domain"
 	"sync"
 )
 
@@ -20,11 +20,12 @@ type TagMemoryStorage struct {
 
 func NewTagMemoryStorage() *TagMemoryStorage {
 	return &TagMemoryStorage{
-		tags: make(map[int64]tag),
+		tags:  make(map[int64]tag),
+		maxId: 1,
 	}
 }
 
-func (s *TagMemoryStorage) CreateTag(ctx context.Context, ti service.TagInput) error {
+func (s *TagMemoryStorage) CreateTag(ctx context.Context, ti domain.TagInput) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -35,23 +36,23 @@ func (s *TagMemoryStorage) CreateTag(ctx context.Context, ti service.TagInput) e
 	s.maxId++
 	return nil
 }
-func (s *TagMemoryStorage) GetTag(ctx context.Context, id int64) (service.Tag, error) {
+func (s *TagMemoryStorage) GetTag(ctx context.Context, id int64) (domain.Tag, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
 	var t, ok = s.tags[id]
 	if !ok {
-		return toEmptyServiceTag(), service.TagNotFound
+		return toEmptyServiceTag(), domain.TagNotFound
 	}
 	return toServiceTag(id, t), nil
 }
-func (s *TagMemoryStorage) UpdateTag(ctx context.Context, id int64, ti service.TagInput) error {
+func (s *TagMemoryStorage) UpdateTag(ctx context.Context, id int64, ti domain.TagInput) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	var _, ok = s.tags[id]
 	if !ok {
-		return service.TagNotFound
+		return domain.TagNotFound
 	}
 	s.tags[id] = tag{
 		name:        ti.Name,
@@ -67,8 +68,13 @@ func (s *TagMemoryStorage) DeleteTag(ctx context.Context, id int64) error {
 	return nil
 }
 
-func toEmptyServiceTag() service.Tag {
-	return service.Tag{
+func (s *TagMemoryStorage) IsTagExist(ctx context.Context, id int64) bool {
+	_, ok := s.tags[id]
+	return ok
+}
+
+func toEmptyServiceTag() domain.Tag {
+	return domain.Tag{
 		Id:          0,
 		Name:        "",
 		Description: "",
@@ -76,8 +82,8 @@ func toEmptyServiceTag() service.Tag {
 }
 
 // tag to service.Note
-func toServiceTag(id int64, t tag) (tag service.Tag) {
-	return service.Tag{
+func toServiceTag(id int64, t tag) (tag domain.Tag) {
+	return domain.Tag{
 		Id:          id,
 		Name:        t.name,
 		Description: t.description,
